@@ -1,0 +1,12 @@
+{
+  "name": "marktown",
+  "version": "1.0.0",
+  "description": "高性能 Markdown 编辑器：多标签、实时预览、Mermaid / LaTeX / 表格 / 主题",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Marktown",
+  "license": "MIT",
+  "private": true
+}

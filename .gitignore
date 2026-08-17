@@ -1,0 +1,5 @@
+# 忽略临时文件
+node_modules/
+test/*.log
+test/screenshot*.png
+test/big.md

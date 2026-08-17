@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; script-src 'self'; connect-src 'self'">
+  <title>Marktown</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 标签栏 -->
+    <header id="titlebar">
+      <div class="brand">
+        <span class="logo">M</span>
+        <span class="appname">Marktown</span>
+      </div>
+      <div id="tabs"></div>
+      <div id="titlebar-right">
+        <button id="btn-new-tab" class="icon-btn" title="新建标签页 (Ctrl+N)">+</button>
+      </div>
+    </header>
+
+    <!-- 工具栏 -->
+    <div id="toolbar">
+      <div class="tool-group">
+        <button class="tool-btn" data-cmd="new" title="新建 (Ctrl+N)">&#128196;</button>
+        <button class="tool-btn" data-cmd="open" title="打开 (Ctrl+O)">&#128194;</button>
+        <button class="tool-btn" data-cmd="save" title="保存 (Ctrl+S)">&#128190;</button>
+        <span class="sep"></span>
+      </div>
+
+      <div class="tool-group">
+        <button class="tool-btn" data-cmd="h1" title="标题1">H1</button>
+        <button class="tool-btn" data-cmd="h2" title="标题2">H2</button>
+        <button class="tool-btn" data-cmd="h3" title="标题3">H3</button>
+        <span class="sep"></span>
+        <button class="tool-btn" data-cmd="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+        <button class="tool-btn" data-cmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+        <button class="tool-btn" data-cmd="strike" title="删除线"><s>S</s></button>
+        <span class="sep"></span>
+        <button class="tool-btn" data-cmd="code" title="行内代码">&lt;&gt;</button>
+        <button class="tool-btn" data-cmd="codeblock" title="代码块">&#123;&#125;</button>
+        <button class="tool-btn" data-cmd="quote" title="引用">&#10077;</button>
+        <span class="sep"></span>
+        <button class="tool-btn" data-cmd="ul" title="无序列表">&#8226;</button>
+        <button class="tool-btn" data-cmd="ol" title="有序列表">1.</button>
+        <button class="tool-btn" data-cmd="task" title="任务列表">&#9744;</button>
+        <span class="sep"></span>
+        <button class="tool-btn" data-cmd="link" title="链接">&#128279;</button>
+        <button class="tool-btn" data-cmd="image" title="图片">&#128444;</button>
+        <button class="tool-btn" data-cmd="table" title="插入表格">&#128221;</button>
+        <button class="tool-btn" data-cmd="math" title="行内公式">x&#178;</button>
+        <button class="tool-btn" data-cmd="mathblock" title="公式块">&#8747;</button>
+        <button class="tool-btn" data-cmd="mermaid" title="Mermaid 流程图">&#128300;</button>
+      </div>
+
+      <div class="tool-group right">
+        <button class="tool-btn" id="btn-outline" title="大纲">&#9776;</button>
+        <div class="view-switch" id="view-switch" title="视图模式">
+          <button class="vs active" data-view="split" title="分栏">&#9670;</button>
+          <button class="vs" data-view="editor" title="仅编辑">&#9636;</button>
+          <button class="vs" data-view="preview" title="仅预览">&#9635;</button>
+          <button class="vs" data-view="wysiwyg" title="所见即所得">&#9998;</button>
+        </div>
+        <button class="tool-btn" id="btn-find" title="查找与替换 (Ctrl+F)">&#128269;</button>
+        <button class="tool-btn" id="btn-theme" title="主题设置">&#127912;</button>
+        <span class="sep"></span>
+        <div class="font-ctl">
+          <button class="tool-btn" data-cmd="fontminus" title="缩小字号">A&#8722;</button>
+          <button class="tool-btn" data-cmd="fontplus" title="放大字号">A+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主工作区 -->
+    <div id="workspace">
+      <aside id="sidebar">
+        <div class="side-title">大纲</div>
+        <div id="outline"></div>
+      </aside>
+      <div id="main">
+        <div id="editor-pane">
+          <div id="gutter"></div>
+          <textarea id="editor" spellcheck="false" placeholder="开始输入 Markdown…（Ctrl+O 打开文件）"></textarea>
+        </div>
+        <div id="resizer"></div>
+        <div id="preview-pane">
+          <div id="preview" class="markdown-body"></div>
+        </div>
+        <div id="wysiwyg-pane">
+          <div id="wysiwyg" class="markdown-body" contenteditable="true" spellcheck="false"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 超大文件提示（避免把超大文件灌进 textarea 卡死） -->
+    <div id="large-screen" class="large-screen hidden">
+      <div class="large-card">
+        <div class="large-icon">&#9888;</div>
+        <h2>文件过大</h2>
+        <p id="large-size"></p>
+        <p>为避免界面卡顿，超大文件默认以「仅查看」方式打开（不进入可编辑文本框）。</p>
+        <div class="large-actions">
+          <button class="btn primary" id="large-open-raw">仍以纯文本打开（可能较慢）</button>
+          <button class="btn" id="large-close">知道了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 查找栏 -->
+    <div id="findbar" class="hidden">
+      <input id="find-input" type="text" placeholder="查找" />
+      <input id="replace-input" type="text" placeholder="替换为" />
+      <div class="find-count" id="find-count"></div>
+      <div class="find-actions">
+        <button class="small" id="find-prev">&#8593;</button>
+        <button class="small" id="find-next">&#8595;</button>
+        <button class="small" id="find-all">全部</button>
+        <button class="small accent" id="replace-one">替换</button>
+        <button class="small accent" id="replace-all">全部替换</button>
+      </div>
+      <button class="small" id="find-close">&#10005;</button>
+    </div>
+
+    <!-- 状态栏 -->
+    <footer id="statusbar">
+      <span id="sb-cursor">Ln 1, Col 1</span>
+      <span id="sb-count">0 字 · 0 词 · 0 行</span>
+      <span class="flex"></span>
+      <span id="sb-path">未命名</span>
+      <span id="sb-encoding">UTF-8</span>
+      <span id="sb-mode">Markdown</span>
+    </footer>
+  </div>
+
+  <!-- 主题设置弹窗 -->
+  <div id="modal-theme" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">主题设置 <button class="modal-close" data-close="theme">&#10005;</button></div>
+      <div class="modal-body">
+        <div class="setting">
+          <div class="setting-label">外观模式</div>
+          <div class="seg" id="theme-mode">
+            <button data-mode="auto">跟随系统</button>
+            <button data-mode="light">浅色</button>
+            <button data-mode="dark">深色</button>
+          </div>
+        </div>
+        <div class="setting">
+          <div class="setting-label">强调色</div>
+          <div class="accent-row" id="accent-row"></div>
+        </div>
+        <div class="setting">
+          <div class="setting-label">界面缩放</div>
+          <div class="range-row"><input type="range" id="ui-scale" min="80" max="120" value="100" /><span id="ui-scale-val">100%</span></div>
+        </div>
+        <div class="setting">
+          <div class="setting-label">编辑器字号</div>
+          <div class="range-row"><input type="range" id="editor-font-size" min="12" max="24" value="15" /><span id="editor-font-size-val">15</span></div>
+        </div>
+        <div class="setting">
+          <div class="setting-label">内容宽度</div>
+          <div class="range-row"><input type="range" id="content-width" min="560" max="1100" step="10" value="820" /><span id="content-width-val">820</span></div>
+        </div>
+        <div class="setting">
+          <div class="setting-label">代码高亮配色</div>
+          <div class="seg" id="code-theme">
+            <button data-code="github">浅色</button>
+            <button data-code="atom-dark">深色</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格设置弹窗 -->
+  <div id="modal-table" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-head">插入表格 <button class="modal-close" data-close="table">&#10005;</button></div>
+      <div class="modal-body">
+        <div class="setting">
+          <div class="setting-label">列数</div>
+          <input type="number" id="table-cols" value="3" min="1" max="12" />
+        </div>
+        <div class="setting">
+          <div class="setting-label">行数</div>
+          <input type="number" id="table-rows" value="3" min="1" max="50" />
+        </div>
+        <div class="setting">
+          <div class="setting-label">对齐方式</div>
+          <div class="seg" id="table-align">
+            <button data-align="left">左</button>
+            <button data-align="center" class="active">中</button>
+            <button data-align="right">右</button>
+          </div>
+        </div>
+        <button class="btn primary" id="table-insert">插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 欢迎页/空状态 -->
+  <div id="empty-state">
+    <div class="empty-inner">
+      <div class="empty-logo">M</div>
+      <h1>Marktown</h1>
+      <p>高性能 Markdown 编辑器 · 多标签 · 实时预览 · Mermaid / LaTeX</p>
+      <div class="empty-actions">
+        <button id="empty-open" class="btn primary">打开文件</button>
+        <button id="empty-new" class="btn">新建文档</button>
+      </div>
+      <div class="recent-list" id="empty-recent"></div>
+    </div>
+  </div>
+
+  <!-- 全局消息提示 -->
+  <div id="toast-container"></div>
+
+  <!-- 确认弹窗 -->
+  <div id="modal-confirm" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-head">确认</div>
+      <div class="modal-body">
+        <p id="confirm-text" style="margin:0 0 18px;color:var(--text);line-height:1.6"></p>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn" id="confirm-cancel">取消</button>
+          <button class="btn primary" id="confirm-ok">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 原子块（公式/Mermaid）源码编辑弹窗 -->
+  <div id="modal-atomic" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-head">编辑源码 <button class="modal-close" data-close="atomic">&#10005;</button></div>
+      <div class="modal-body">
+        <textarea id="atomic-input" rows="5" spellcheck="false" style="width:100%;font-family:monospace;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);padding:8px;resize:vertical"></textarea>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+          <button class="btn" id="atomic-cancel">取消</button>
+          <button class="btn primary" id="atomic-ok">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原子块（公式/Mermaid）源码编辑弹窗 -->
+  <div id="modal-atomic" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-head">编辑源码 <button class="modal-close" data-close="atomic">&#10005;</button></div>
+      <div class="modal-body">
+        <textarea id="atomic-input" rows="5" spellcheck="false" style="width:100%;font-family:monospace;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);padding:8px;resize:vertical"></textarea>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+          <button class="btn" id="atomic-cancel">取消</button>
+          <button class="btn primary" id="atomic-ok">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 脚本：第三方渲染库 -->
+  <script src="vendor/marked.umd.js"></script>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/highlight.min.js"></script>
+  <script src="vendor/hljs-all.js"></script>
+  <script src="vendor/mermaid.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
